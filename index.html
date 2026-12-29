@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <title>兒科藥品計算機｜台灣小兒用藥劑量輔助系統</title>
+  <meta name="description" content="專為台灣臨床與照護情境設計的兒科藥品劑量計算機，支援體重換算、口服針筒刻度視覺化、療程瓶數試算、重複用藥警示、自訂劑量與退燒藥交替排程。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-mobile-tab="calc">
+  <div class="app-shell">
+    <!-- ==================== 頂部導覽列 ==================== -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v20M2 12h20" opacity="0.28"/>
+            <rect x="4" y="4" width="16" height="16" rx="4"/>
+            <path d="M9 12h6M12 9v6"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>兒科藥品計算機</h1>
+          <span class="brand-subtitle">台灣小兒用藥劑量輔助・純藥品速算版</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="top-btn top-btn-search" id="btnOpenSearch" aria-label="快速搜尋藥品">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <span class="btn-label-desktop">快速搜尋</span>
+          <span class="btn-label-mobile">搜尋</span>
+        </button>
+        <button type="button" class="top-btn desktop-only" id="btnPrintSummary" aria-label="列印目前劑量或處方">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/>
+          </svg>
+          <span>列印摘要</span>
+        </button>
+        <button type="button" class="top-btn" id="btnDisclaimer" aria-label="臨床使用說明與免責聲明">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+          </svg>
+          <span>說明</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== 主工作區 ==================== -->
+    <main class="workspace">
+      <!-- ========== 左欄（桌機：體重＋藥品清單｜手機：精簡體重列＋分類藥品快選） ========== -->
+      <section class="panel-selector" aria-label="體重輸入與藥品選擇">
+        <!-- 體重輸入控制卡 -->
+        <div class="card weight-card">
+          <div class="weight-top-row">
+            <label for="weightInput" class="weight-label">
+              <span class="weight-title">孩童體重</span>
+              <span class="weight-status-pill" id="weightStatusPill">標準兒童</span>
+            </label>
+            <div class="weight-input-group">
+              <button type="button" class="step-btn" id="btnWeightMinus" aria-label="減少 0.5 公斤">−</button>
+              <div class="weight-field-wrap">
+                <input
+                  type="number"
+                  id="weightInput"
+                  class="weight-input"
+                  value="12"
+                  min="1"
+                  max="100"
+                  step="0.1"
+                  inputmode="decimal"
+                  aria-label="體重（公斤）"
+                />
+                <span class="weight-unit">kg</span>
+              </div>
+              <button type="button" class="step-btn" id="btnWeightPlus" aria-label="增加 0.5 公斤">＋</button>
+            </div>
+            <button type="button" class="age-est-btn" id="btnOpenAgeEst" title="忘記體重？依年齡估算參考值">
+              年齡估重
+            </button>
+          </div>
+
+          <!-- 常用體重快選鈕 -->
+          <div class="quick-weights" id="quickWeights" role="group" aria-label="常用體重快選">
+            <button type="button" class="qw-chip" data-kg="6">6</button>
+            <button type="button" class="qw-chip" data-kg="8">8</button>
+            <button type="button" class="qw-chip" data-kg="10">10</button>
+            <button type="button" class="qw-chip active" data-kg="12">12</button>
+            <button type="button" class="qw-chip" data-kg="15">15</button>
+            <button type="button" class="qw-chip" data-kg="20">20</button>
+            <button type="button" class="qw-chip" data-kg="30">30</button>
+          </div>
+
+          <!-- 體重極端值警示條（僅在 <3kg 或 >50kg 顯示） -->
+          <div class="weight-alert-banner" id="weightAlertBanner" hidden></div>
+        </div>
+
+        <!-- 桌機搜尋列 -->
+        <div class="desktop-search-wrap desktop-only">
+          <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input
+            type="search"
+            id="desktopSearchInput"
+            class="desktop-search-input"
+            placeholder="搜尋商品名、學名、症狀（如安佳熱、中耳炎）"
+            autocomplete="off"
+          />
+          <button type="button" class="search-clear-btn" id="btnClearDesktopSearch" hidden aria-label="清除搜尋">✕</button>
+        </div>
+
+        <!-- 6大分類切換列 -->
+        <div class="category-bar" id="categoryBar" role="tablist" aria-label="藥品分類"></div>
+
+        <!-- 手機版：該分類藥品橫向單列快選 -->
+        <div class="mobile-drug-strip" id="mobileDrugStrip" role="listbox" aria-label="選擇藥品"></div>
+
+        <!-- 桌機版：藥品清單（內含即時換算劑量） -->
+        <div class="desktop-drug-list desktop-only" id="desktopDrugList" role="listbox" aria-label="藥品列表"></div>
+      </section>
+
+      <!-- ========== 中欄（核心藥品計算結果區） ========== -->
+      <section class="panel-main" aria-label="劑量計算結果">
+        <div class="card hero-card">
+          <!-- 藥品標題與規格切換 -->
+          <div class="hero-header">
+            <div class="hero-title-group">
+              <div class="hero-name-row">
+                <h2 class="hero-drug-name" id="heroDrugName">安佳熱糖漿</h2>
+                <span class="badge badge-neutral" id="heroFormBadge">口服懸液／糖漿</span>
+                <span class="badge badge-age" id="heroAgeBadge">3m+ 適用</span>
+              </div>
+              <p class="hero-generic" id="heroDrugGeneric">Acetaminophen (乙醯胺酚)</p>
+            </div>
+            <div class="hero-header-actions desktop-only">
+              <button type="button" class="btn-primary btn-sm" id="btnAddRegimenDesktop">
+                ＋ 加入處方清單
+              </button>
+            </div>
+          </div>
+
+          <!-- 規格／濃度切換 與 嚴重度／情境預設 -->
+          <div class="config-strip">
+            <div class="config-group" id="concSelectorGroup">
+              <label for="concSelect" class="config-label">濃度／規格</label>
+              <select id="concSelect" class="config-select" aria-label="選擇藥品濃度或規格"></select>
+            </div>
+            <div class="config-group" id="freqSelectorGroup" hidden>
+              <label for="freqSelect" class="config-label">每日次數</label>
+              <select id="freqSelect" class="config-select" aria-label="選擇每日給藥次數"></select>
+            </div>
+            <div class="preset-pills" id="presetPills" role="group" aria-label="建議劑量情境"></div>
+          </div>
+
+          <!-- 超大核心雙單位讀數 -->
+          <div class="dose-hero-box" id="doseHeroBox">
+            <div class="dose-main-metrics">
+              <div class="dose-primary-col">
+                <span class="dose-eyebrow">每次給藥量（單次）</span>
+                <div class="dose-big-row">
+                  <strong class="dose-big-num" id="resPrimaryVal">6.0</strong>
+                  <span class="dose-big-unit" id="resPrimaryUnit">mL</span>
+                </div>
+                <div class="dose-cap-tag" id="resCapTag" hidden>已達單次安全上限（天花板機制）</div>
+              </div>
+
+              <div class="dose-divider" aria-hidden="true"></div>
+
+              <div class="dose-secondary-col">
+                <div class="sub-metric">
+                  <span class="sub-label">單次有效成分</span>
+                  <strong class="sub-val" id="resSingleMg">144 mg</strong>
+                </div>
+                <div class="sub-metric">
+                  <span class="sub-label">每日估計總量</span>
+                  <strong class="sub-val" id="resDailyTotal">576 mg / 日</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 三格臨床重點摘要 -->
+          <div class="summary-grid">
+            <div class="summary-cell">
+              <span class="cell-label">建議用法頻率</span>
+              <strong class="cell-val" id="resFreqShort">Q4-6H PRN</strong>
+              <span class="cell-sub desktop-only" id="resFreqDetail">每 4–6 小時一次（需要時）</span>
+            </div>
+            <div class="summary-cell">
+              <span class="cell-label">安全上限參考</span>
+              <strong class="cell-val" id="resMaxRef">單次 ≤ 500 mg</strong>
+              <span class="cell-sub desktop-only" id="resMaxDailyRef">每日 ≤ 75 mg/kg</span>
+            </div>
+            <div class="summary-cell">
+              <span class="cell-label" id="resCourseLabel">3 天療程總量</span>
+              <strong class="cell-val" id="resCourseTotal">72.0 mL (2瓶)</strong>
+              <span class="cell-sub desktop-only" id="resCourseHint">依每日次數與瓶裝試算</span>
+            </div>
+          </div>
+
+          <!-- 互動式劑量微調滑桿（依體重階梯給藥時顯示分階說明） -->
+          <div class="tuner-row" id="tunerRow">
+            <div class="tuner-header">
+              <span class="tuner-label" id="tunerLabel">劑量微調</span>
+              <span class="tuner-readout" id="tunerReadout">12 mg/kg/次</span>
+              <button type="button" class="tuner-reset-btn" id="btnResetDose">恢復預設</button>
+            </div>
+            <div class="tuner-slider-wrap" id="tunerSliderWrap">
+              <span class="range-bound" id="rangeMin">10</span>
+              <input type="range" id="doseSlider" class="dose-slider" min="10" max="15" step="0.5" value="12" aria-label="微調每公斤劑量" />
+              <span class="range-bound" id="rangeMax">15</span>
+            </div>
+            <div class="tier-rule-note" id="tierRuleNote" hidden></div>
+          </div>
+
+          <!-- 手機版卡片底部雙按鈕（不產生頁面捲動，點擊展開詳細衛教與算式抽屜） -->
+          <div class="mobile-card-actions mobile-only">
+            <button type="button" class="btn-primary" id="btnAddRegimenMobile">
+              ＋ 加入處方
+            </button>
+            <button type="button" class="btn-outline" id="btnOpenDetailSheet">
+              衛教・算式・保存
+            </button>
+          </div>
+        </div>
+
+        <!-- 桌機版專屬：療程瓶數試算 ＋ 算式拆解 ＋ 台灣臨床衛教卡片 -->
+        <div class="desktop-details-grid desktop-only">
+          <!-- 算式與療程試算卡 -->
+          <div class="card detail-card">
+            <div class="card-section-head">
+              <h3>算式拆解與療程瓶數試算</h3>
+              <div class="day-pills" id="desktopDayPills" role="group" aria-label="療程天數">
+                <button type="button" class="day-pill active" data-days="3">3天</button>
+                <button type="button" class="day-pill" data-days="5">5天</button>
+                <button type="button" class="day-pill" data-days="7">7天</button>
+                <button type="button" class="day-pill" data-days="10">10天</button>
+              </div>
+            </div>
+            <div class="formula-box" id="desktopFormulaBox"></div>
+            <div class="quick-rule-box" id="desktopQuickRule"></div>
+          </div>
+
+          <!-- 臨床衛教、泡製保存與警示卡 -->
+          <div class="card detail-card">
+            <div class="card-section-head">
+              <h3>台灣臨床衛教・泡製保存與警語</h3>
+            </div>
+            <div class="storage-box">
+              <span class="storage-tag">保存與泡製</span>
+              <p id="desktopStorageText"></p>
+            </div>
+            <ul class="warning-list" id="desktopWarningList"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 右欄（桌機：三合一輔助工具箱｜手機：獨立全螢幕分頁） ========== -->
+      <aside class="panel-tools" aria-label="進階藥品工具">
+        <!-- 桌機右側切換分頁列 -->
+        <div class="tool-tabs desktop-only" role="tablist" aria-label="工具分頁">
+          <button type="button" class="tool-tab active" data-tool="regimen" role="tab" aria-selected="true">
+            處方清單 <span class="tab-badge" id="desktopCartBadge">0</span>
+          </button>
+          <button type="button" class="tool-tab" data-tool="custom" role="tab" aria-selected="false">
+            自訂計算
+          </button>
+          <button type="button" class="tool-tab" data-tool="fever" role="tab" aria-selected="false">
+            退燒排程
+          </button>
+        </div>
+
+        <!-- 工具 1：處方清單與重複用藥檢查 -->
+        <div class="tool-pane card active" id="paneRegimen" data-pane="regimen">
+          <div class="pane-header">
+            <div>
+              <h3>本次處方清單</h3>
+              <p class="pane-sub" id="regimenWeightMeta">體重 12 kg・自動偵測重複成分</p>
+            </div>
+            <div class="pane-header-right">
+              <div class="mini-days-select">
+                <label for="regimenDaysSelect" class="sr-only">處方天數</label>
+                <select id="regimenDaysSelect" class="mini-select" aria-label="統一試算天數">
+                  <option value="3">預設 3 天</option>
+                  <option value="5">預設 5 天</option>
+                  <option value="7">預設 7 天</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- 重複用藥警示區 -->
+          <div class="dup-alerts" id="dupAlerts" hidden></div>
+
+          <!-- 已加入藥品列表 -->
+          <div class="regimen-list" id="regimenList"></div>
+
+          <!-- 底部操作按鈕 -->
+          <div class="pane-footer">
+            <button type="button" class="btn-primary" id="btnCopyCounseling">
+              複製給藥衛教單 (LINE)
+            </button>
+            <button type="button" class="btn-ghost-danger" id="btnClearRegimen">
+              清空
+            </button>
+          </div>
+        </div>
+
+        <!-- 工具 2：萬用自訂劑量計算機（支援藥水 mL 與 磨粉/錠劑顆數） -->
+        <div class="tool-pane card" id="paneCustom" data-pane="custom">
+          <div class="pane-header">
+            <div>
+              <h3>萬用自訂藥品計算機</h3>
+              <p class="pane-sub">適用不在內建清單的藥水、磨粉與錠劑</p>
+            </div>
+            <span class="custom-wt-badge" id="customWtBadge">12 kg</span>
+          </div>
+
+          <!-- 劑型模式切換 -->
+          <div class="segmented-control" role="group" aria-label="自訂計算劑型">
+            <button type="button" class="seg-btn active" data-custom-form="liquid">藥水 / 懸液 (mL)</button>
+            <button type="button" class="seg-btn" data-custom-form="tablet">錠劑 / 磨粉 (顆)</button>
+          </div>
+
+          <!-- 自訂輸入表單（精巧雙欄不裁切） -->
+          <div class="custom-form-grid">
+            <div class="field-box">
+              <label for="customDose">目標劑量</label>
+              <div class="input-with-unit">
+                <input type="number" id="customDose" value="40" min="0.01" step="any" inputmode="decimal" />
+                <span>mg/kg</span>
+              </div>
+            </div>
+
+            <div class="field-box">
+              <label for="customBasis">劑量基準</label>
+              <select id="customBasis">
+                <option value="perDay">每日總量 (/day)</option>
+                <option value="perDose">每次劑量 (/dose)</option>
+              </select>
+            </div>
+
+            <div class="field-box">
+              <label for="customFreq">每日給藥次數</label>
+              <select id="customFreq">
+                <option value="1">一天 1 次 (QD)</option>
+                <option value="2" selected>一天 2 次 (BID)</option>
+                <option value="3">一天 3 次 (TID)</option>
+                <option value="4">一天 4 次 (QID)</option>
+              </select>
+            </div>
+
+            <div class="field-box">
+              <label for="customStrength" id="customStrengthLabel">藥水濃度</label>
+              <div class="input-with-unit">
+                <input type="number" id="customStrength" value="50" min="0.01" step="any" inputmode="decimal" />
+                <span id="customStrengthUnit">mg/mL</span>
+              </div>
+            </div>
+
+            <div class="field-box">
+              <label for="customDays">療程天數</label>
+              <div class="input-with-unit">
+                <input type="number" id="customDays" value="5" min="1" max="30" step="1" inputmode="numeric" />
+                <span>天</span>
+              </div>
+            </div>
+
+            <div class="field-box">
+              <label for="customMaxSingle">單次上限 (選填)</label>
+              <div class="input-with-unit">
+                <input type="number" id="customMaxSingle" placeholder="不限" min="0" step="any" inputmode="decimal" />
+                <span>mg</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 自訂計算即時結果 -->
+          <div class="custom-result-card" id="customResultCard">
+            <div class="custom-res-main">
+              <div>
+                <span class="custom-res-eyebrow">每次給藥量</span>
+                <div class="custom-res-big">
+                  <strong id="customOutSingle">4.8</strong>
+                  <span id="customOutUnit">mL</span>
+                </div>
+              </div>
+              <div class="custom-res-right">
+                <div class="custom-kv"><span>單次劑量</span><strong id="customOutSingleMg">240 mg</strong></div>
+                <div class="custom-kv"><span>每日總量</span><strong id="customOutDailyMg">480 mg/日</strong></div>
+                <div class="custom-kv"><span id="customOutTotalLabel">5 天總量</span><strong id="customOutTotalVol">48.0 mL</strong></div>
+              </div>
+            </div>
+            <div class="custom-cap-note" id="customCapNote" hidden>已自動套用單次最高上限！</div>
+          </div>
+
+          <div class="pane-footer">
+            <button type="button" class="btn-outline btn-full" id="btnAddCustomToRegimen">
+              ＋ 將自訂結果加入處方清單
+            </button>
+          </div>
+        </div>
+
+        <!-- 工具 3：退燒藥安全間隔與交替排程 -->
+        <div class="tool-pane card" id="paneFever" data-pane="fever">
+          <div class="pane-header">
+            <div>
+              <h3>退燒藥安全間隔排程</h3>
+              <p class="pane-sub">推算下一次可給藥時間，避免過量退燒</p>
+            </div>
+          </div>
+
+          <div class="fever-controls">
+            <div class="field-box">
+              <label>剛剛餵了哪一種退燒藥？</label>
+              <div class="fever-type-pills" id="feverTypePills">
+                <button type="button" class="ft-pill active" data-ftype="acet">安佳熱 / 普拿疼</button>
+                <button type="button" class="ft-pill" data-ftype="ibu">馬蓋先 / 依普芬</button>
+                <button type="button" class="ft-pill" data-ftype="voren">非炎塞劑</button>
+              </div>
+            </div>
+
+            <div class="field-box">
+              <label for="feverLastTime">給藥時間</label>
+              <div class="time-row">
+                <input type="time" id="feverLastTime" class="time-input" />
+                <button type="button" class="mini-time-btn" id="btnFeverMinus30">-30分</button>
+                <button type="button" class="mini-time-btn" id="btnFeverNow">現在</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="fever-timeline" id="feverTimeline"></div>
+
+          <div class="fever-pearl-box">
+            <strong>台灣兒科退燒關鍵提醒：</strong>
+            <p>退燒藥主要目的為緩解高燒不適，非必降到正常體溫。<strong>馬蓋先與非炎塞劑同屬 NSAID，不可交替或併用</strong>；若給藥 1–2 小時仍持續高燒不適，再依醫囑評估跨機轉交替。</p>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- ==================== 手機版固定底部四分頁導覽列 ==================== -->
+    <nav class="mobile-nav mobile-only" aria-label="行動版功能切換">
+      <button type="button" class="mnav-btn active" data-mtab="calc">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="8" x2="8" y1="10" y2="10"/><line x1="12" x2="12" y1="10" y2="10"/><line x1="16" x2="16" y1="10" y2="10"/><line x1="8" x2="8" y1="14" y2="14"/><line x1="12" x2="12" y1="14" y2="14"/><line x1="16" x2="16" y1="14" y2="14"/><line x1="8" x2="12" y1="18" y2="18"/><line x1="16" x2="16" y1="18" y2="18"/></svg>
+        <span>藥品速算</span>
+      </button>
+      <button type="button" class="mnav-btn" data-mtab="custom">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <span>自訂計算</span>
+      </button>
+      <button type="button" class="mnav-btn" data-mtab="regimen">
+        <span class="mnav-icon-wrap">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect width="6" height="4" x="9" y="3" rx="1"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>
+          <span class="mnav-badge" id="mobileCartBadge" hidden>0</span>
+        </span>
+        <span>處方清單</span>
+      </button>
+      <button type="button" class="mnav-btn" data-mtab="fever">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>退燒排程</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== 抽屜／彈窗 1：手機版詳細衛教・算式・保存 ==================== -->
+  <div class="modal-backdrop" id="detailSheetModal" hidden>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheetDrugTitle">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <div>
+          <h3 id="sheetDrugTitle">安佳熱糖漿</h3>
+          <p id="sheetDrugSub" class="sheet-sub"></p>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="detailSheetModal" aria-label="關閉">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="sheet-section">
+          <div class="sheet-sec-head">
+            <h4>療程天數與總量試算</h4>
+            <div class="day-pills" id="mobileDayPills">
+              <button type="button" class="day-pill active" data-days="3">3天</button>
+              <button type="button" class="day-pill" data-days="5">5天</button>
+              <button type="button" class="day-pill" data-days="7">7天</button>
+              <button type="button" class="day-pill" data-days="10">10天</button>
+            </div>
+          </div>
+          <div class="formula-box" id="mobileFormulaBox"></div>
+          <div class="quick-rule-box" id="mobileQuickRule"></div>
+        </div>
+
+        <div class="sheet-section">
+          <h4>保存與泡製提醒</h4>
+          <div class="storage-box">
+            <p id="mobileStorageText"></p>
+          </div>
+        </div>
+
+        <div class="sheet-section">
+          <h4>臨床注意事項與警語</h4>
+          <ul class="warning-list" id="mobileWarningList"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 抽屜／彈窗 2：全藥品快速搜尋器 ==================== -->
+  <div class="modal-backdrop" id="searchModal" hidden>
+    <div class="modal-dialog search-dialog" role="dialog" aria-modal="true" aria-label="搜尋兒科藥品">
+      <div class="search-modal-head">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input
+          type="search"
+          id="modalSearchInput"
+          placeholder="輸入藥名、學名或症狀（如 安滅菌、發燒、鼻塞、克流感）"
+          autocomplete="off"
+        />
+        <button type="button" class="modal-close-btn" data-close-modal="searchModal" aria-label="關閉搜尋">✕</button>
+      </div>
+      <div class="search-modal-results" id="modalSearchResults"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 抽屜／彈窗 3：依年齡估算參考體重 ==================== -->
+  <div class="modal-backdrop" id="ageEstModal" hidden>
+    <div class="modal-dialog compact-dialog" role="dialog" aria-modal="true" aria-labelledby="ageEstTitle">
+      <div class="sheet-header">
+        <div>
+          <h3 id="ageEstTitle">依年齡快速估算體重</h3>
+          <p class="sheet-sub">僅供臨時忘記體重時輔助估算，實際仍應以近期實測體重為準</p>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="ageEstModal" aria-label="關閉">✕</button>
+      </div>
+      <div class="age-grid" id="ageEstGrid"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 抽屜／彈窗 4：使用說明與醫療免責聲明 ==================== -->
+  <div class="modal-backdrop" id="disclaimerModal" hidden>
+    <div class="modal-dialog compact-dialog" role="dialog" aria-modal="true" aria-labelledby="disclaimerTitle">
+      <div class="sheet-header">
+        <div>
+          <h3 id="disclaimerTitle">使用說明與臨床免責聲明</h3>
+          <p class="sheet-sub">台灣兒科藥品劑量輔助計算工具</p>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="disclaimerModal" aria-label="關閉">✕</button>
+      </div>
+      <div class="disclaimer-body">
+        <p><strong>1. 僅供臨床與衛教參考：</strong>本工具參考台灣各大醫學中心常用兒科藥品仿單與臨床指引編製，內建成人最高劑量上限（天花板機制）與重複用藥提醒，但<strong>無法取代醫師診斷與藥師調劑核對</strong>。</p>
+        <p><strong>2. 請核對當次藥袋濃度：</strong>不同醫療院所進用之藥品廠牌與泡製濃度（特別是安滅菌、克流感、塞劑規格）可能有所不同，給藥前請務必再次核對藥瓶標示與藥袋說明。</p>
+        <p><strong>3. 特殊族群須個別評估：</strong>新生兒、早產兒、體重過重（肥胖孩童部分藥品須改以理想體重計算）、肝腎功能不全或蠶豆症患童，請務必由小兒科醫師及臨床藥師個別評估劑量。</p>
+        <p><strong>4. 精準量具：</strong>餵食藥水請使用附刻度口服針筒或藥杯，切勿以一般家用湯匙概估。</p>
+      </div>
+      <div class="disclaimer-foot">
+        <button type="button" class="btn-primary btn-full" data-close-modal="disclaimerModal">我瞭解了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 提示訊息 -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="drugs-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
